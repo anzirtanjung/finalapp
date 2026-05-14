@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Video Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0a0a0a;color:#e8e8e8;min-height:100vh}
+.page{max-width:580px;margin:0 auto;padding:2rem 1.25rem 5rem}
+
+/* Header */
+.hdr{text-align:center;margin-bottom:2rem}
+.hdr h1{font-size:1.75rem;font-weight:800;letter-spacing:.06em;color:#fff;text-transform:uppercase}
+.hdr p{font-size:12px;color:#555;margin-top:5px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;background:#111;border:1px solid #1a1a1a;border-radius:10px;padding:4px;margin-bottom:1.75rem}
+.tab{flex:1;padding:.6rem;text-align:center;font-size:13px;font-weight:600;border-radius:7px;cursor:pointer;transition:background .15s,color .15s;color:#555;user-select:none}
+.tab.on{background:#1e1e1e;color:#ddd}
+.tab:hover:not(.on){color:#888}
+.pane{display:none}
+.pane.on{display:block}
+
+/* Fields */
+.field{margin-bottom:1.25rem}
+.ftop{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.flabel{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.05em}
+.fhint{font-size:11px;color:#333}
+
+/* API Key */
+.kw{position:relative}
+.kw input{width:100%;background:#111;border:1px solid #1e1e1e;border-radius:8px;padding:11px 44px 11px 14px;font-size:14px;color:#e8e8e8;outline:none;transition:border-color .15s}
+.kw input:focus{border-color:#2e2e2e}
+.kw input::placeholder{color:#2e2e2e}
+.eyebtn{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#444;cursor:pointer;font-size:16px;padding:2px 4px;line-height:1}
+
+/* Drop zone */
+.dz{background:#111;border:1.5px dashed #1e1e1e;border-radius:10px;padding:1.75rem 1rem;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;user-select:none}
+.dz:hover,.dz.over{border-color:#2e2e2e;background:#131313}
+.dz .dzico{font-size:20px;margin-bottom:.4rem;opacity:.3}
+.dz .dzmain{font-size:13px;color:#4a4a4a}
+.dz .dzsub{font-size:11px;color:#2e2e2e;margin-top:3px}
+.prev-img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:.6rem;display:none}
+.prev-vid{width:100%;max-height:160px;border-radius:8px;margin-top:.6rem;display:none}
+.fname{font-size:11px;color:#3a3a3a;margin-top:4px;display:none}
+
+/* Radio options */
+.opts{display:flex;flex-direction:column;gap:5px}
+.opt{display:flex;align-items:flex-start;gap:11px;padding:10px 13px;background:#111;border:1px solid #181818;border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;user-select:none}
+.opt:hover{border-color:#232323;background:#131313}
+.opt.on{border-color:#2a2a2a;background:#151515}
+.radio{width:15px;height:15px;border-radius:50%;border:1.5px solid #252525;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.opt.on .radio{border-color:#555}
+.opt.on .radio::after{content:'';width:7px;height:7px;border-radius:50%;background:#bbb;display:block}
+.opt-text{}
+.opt-title{font-size:13px;color:#888;line-height:1.3}
+.opt.on .opt-title{color:#bbb}
+.opt-sub{font-size:11px;color:#383838;margin-top:2px;line-height:1.4}
+
+/* Text inputs */
+textarea,input[type=text]{width:100%;background:#111;border:1px solid #1e1e1e;border-radius:8px;padding:10px 13px;font-size:14px;color:#e8e8e8;outline:none;font-family:inherit;transition:border-color .15s}
+textarea{resize:vertical;min-height:78px}
+textarea:focus,input[type=text]:focus{border-color:#2e2e2e}
+textarea::placeholder,input[type=text]::placeholder{color:#2e2e2e}
+
+/* Toggle */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:#111;border:1px solid #181818;border-radius:8px}
+.toggle-label{font-size:13px;color:#777}
+.toggle{position:relative;width:38px;height:20px;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-track{position:absolute;inset:0;background:#1e1e1e;border-radius:20px;transition:background .2s}
+.toggle input:checked+.toggle-track{background:#3a3a3a}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:14px;height:14px;background:#444;border-radius:50%;transition:transform .2s,background .2s}
+.toggle input:checked~.toggle-thumb{transform:translateX(18px);background:#bbb}
+
+/* Slider */
+.slrow{display:flex;align-items:center;gap:10px}
+.slrow span{font-size:11px;color:#2e2e2e;flex-shrink:0}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:3px;background:#1e1e1e;border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#aaa;cursor:pointer}
+
+/* Grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+
+/* Button */
+.genbtn{width:100%;padding:.85rem;background:#d8d8d8;color:#0a0a0a;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,transform .1s;margin-top:.25rem;letter-spacing:.01em}
+.genbtn:hover:not(:disabled){background:#fff}
+.genbtn:active:not(:disabled){transform:scale(.985)}
+.genbtn:disabled{opacity:.2;cursor:not-allowed}
+
+/* Status */
+.sbar{display:none;margin-top:.9rem;background:#111;border:1px solid #1a1a1a;border-radius:8px;padding:.75rem 1rem;font-size:12px;color:#555;align-items:center;gap:10px}
+.sbar.show{display:flex}
+.spin{width:13px;height:13px;border:1.5px solid #1e1e1e;border-top-color:#555;border-radius:50%;animation:sp .7s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* Progress */
+.prog{height:2px;background:#1a1a1a;border-radius:2px;margin-top:.5rem;display:none;overflow:hidden}
+.progbar{height:100%;background:#444;border-radius:2px;transition:width .4s ease}
+
+/* Error */
+.ebox{display:none;margin-top:.75rem;background:#0f0707;border:1px solid #2a0f0f;border-radius:8px;padding:.75rem 1rem;font-size:12px;color:#f87171;line-height:1.5;word-break:break-all}
+
+/* Result */
+.rbox{display:none;margin-top:1.5rem;background:#111;border:1px solid #1a1a1a;border-radius:10px;padding:1rem}
+.rbox-title{font-size:11px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem}
+.rbox video{width:100%;border-radius:8px;background:#000}
+.rlinks{display:flex;gap:1rem;margin-top:.75rem;flex-wrap:wrap}
+.rlinks a{font-size:12px;color:#4a4a4a;text-decoration:none;display:flex;align-items:center;gap:5px;transition:color .15s;padding:6px 12px;background:#181818;border-radius:6px;border:1px solid #1e1e1e}
+.rlinks a:hover{color:#aaa;border-color:#2a2a2a}
+
+.section-gap{margin-bottom:1.5rem}
+.divider{height:1px;background:#141414;margin:1.25rem 0}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hdr">
+    <h1>AI VIDEO GENERATOR</h1>
+    <p>Powered by Kling 2.6 via Magnific / Freepik API</p>
+  </div>
+
+  <!-- API Key (shared) -->
+  <div class="field section-gap">
+    <div class="ftop">
+      <span class="flabel">API Key</span>
+      <span class="fhint">Magnific / Freepik — tidak disimpan ke server</span>
+    </div>
+    <div class="kw">
+      <input type="password" id="apiKey" placeholder="Masukkan API key kamu..." autocomplete="off">
+      <button class="eyebtn" onclick="toggleEye()">👁</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab on" onclick="switchTab('i2v')">🎬 Image to Video</div>
+    <div class="tab" onclick="switchTab('mc')">🕺 Motion Control</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- TAB 1: IMAGE TO VIDEO                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="pane on" id="pane-i2v">
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">Gambar (Opsional)</span>
+        <span class="fhint">JPG, PNG, WebP · min 300×300 · max 10 MB</span>
+      </div>
+      <div class="dz" id="i2v-imgZone">
+        <div class="dzico">🖼️</div>
+        <div class="dzmain" id="i2v-imgMain">Klik atau drag gambar</div>
+        <div class="dzsub">Kosongkan untuk Text-to-Video</div>
+      </div>
+      <img id="i2v-imgPrev" class="prev-img" alt="preview">
+      <div class="fname" id="i2v-imgFname"></div>
+    </div>
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">Prompt</span>
+        <span class="fhint">Wajib diisi (max 2500 karakter)</span>
+      </div>
+      <textarea id="i2v-prompt" placeholder="Deskripsikan video yang ingin dibuat... contoh: a woman walking in a rainy street, cinematic, slow motion"></textarea>
+    </div>
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">Negative Prompt</span>
+        <span class="fhint">Opsional</span>
+      </div>
+      <input type="text" id="i2v-negPrompt" placeholder="blur, distortion, low quality, watermark...">
+    </div>
+
+    <div class="grid2" style="margin-bottom:1.25rem">
+      <div class="field" style="margin:0">
+        <div class="ftop"><span class="flabel">Durasi</span></div>
+        <div class="opts" id="i2v-durOpts">
+          <div class="opt on" data-v="5" onclick="pick('i2v-durOpts',this)">
+            <div class="radio"></div>
+            <div class="opt-text"><div class="opt-title">5 detik</div></div>
+          </div>
+          <div class="opt" data-v="10" onclick="pick('i2v-durOpts',this)">
+            <div class="radio"></div>
+            <div class="opt-text"><div class="opt-title">10 detik</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin:0">
+        <div class="ftop"><span class="flabel">Aspect Ratio</span></div>
+        <div class="opts" id="i2v-ratioOpts">
+          <div class="opt on" data-v="widescreen_16_9" onclick="pick('i2v-ratioOpts',this)">
+            <div class="radio"></div>
+            <div class="opt-text"><div class="opt-title">16:9 Landscape</div></div>
+          </div>
+          <div class="opt" data-v="social_story_9_16" onclick="pick('i2v-ratioOpts',this)">
+            <div class="radio"></div>
+            <div class="opt-text"><div class="opt-title">9:16 Portrait</div></div>
+          </div>
+          <div class="opt" data-v="square_1_1" onclick="pick('i2v-ratioOpts',this)">
+            <div class="radio"></div>
+            <div class="opt-text"><div class="opt-title">1:1 Square</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">CFG Scale</span>
+        <span class="fhint" id="i2v-cfgHint">0.50</span>
+      </div>
+      <div class="slrow">
+        <span>0</span>
+        <input type="range" min="0" max="1" step="0.05" value="0.5" id="i2v-cfg"
+          oninput="document.getElementById('i2v-cfgHint').textContent=parseFloat(this.value).toFixed(2)">
+        <span>1</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="toggle-row">
+        <span class="toggle-label">Generate Audio</span>
+        <label class="toggle">
+          <input type="checkbox" id="i2v-audio">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="ftop"><span class="flabel">Kualitas / Model</span></div>
+      <div class="opts" id="i2v-modelOpts">
+        <div class="opt on" data-v="kling-v2-6-pro" onclick="pick('i2v-modelOpts',this)">
+          <div class="radio"></div>
+          <div class="opt-text">
+            <div class="opt-title">Kling 2.6 Pro</div>
+            <div class="opt-sub">Kualitas tertinggi, detail lebih kaya</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="genbtn" id="i2v-genBtn" onclick="generateI2V()" disabled>🎬 Generate Video</button>
+
+    <div class="sbar" id="i2v-sbar"><div class="spin"></div><span id="i2v-sbarTxt"></span></div>
+    <div class="prog" id="i2v-prog"><div class="progbar" id="i2v-progbar" style="width:0%"></div></div>
+    <div class="ebox" id="i2v-ebox"></div>
+    <div class="rbox" id="i2v-rbox">
+      <div class="rbox-title">✓ Video berhasil dibuat</div>
+      <video id="i2v-rVid" controls playsinline></video>
+      <div class="rlinks">
+        <a id="i2v-dlBtn" href="#" download>⬇ Download</a>
+        <a id="i2v-openBtn" href="#" target="_blank">↗ Buka di tab baru</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- TAB 2: MOTION CONTROL                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="pane" id="pane-mc">
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">Reference Image (Karakter)</span>
+        <span class="fhint">JPG, PNG, WebP · min 300×300 · max 10 MB</span>
+      </div>
+      <div class="dz" id="mc-imgZone">
+        <div class="dzico">🖼️</div>
+        <div class="dzmain" id="mc-imgMain">Klik atau drag gambar karakter</div>
+        <div class="dzsub">Foto/ilustrasi karakter yang akan digerakkan</div>
+      </div>
+      <img id="mc-imgPrev" class="prev-img" alt="preview">
+      <div class="fname" id="mc-imgFname"></div>
+    </div>
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">Reference Video (Gerakan)</span>
+        <span class="fhint">MP4, MOV, WebM · durasi 3–30 detik</span>
+      </div>
+      <div class="dz" id="mc-vidZone">
+        <div class="dzico">🎬</div>
+        <div class="dzmain" id="mc-vidMain">Klik atau drag video gerakan</div>
+        <div class="dzsub">Video orang melakukan gerakan yang ingin ditiru</div>
+      </div>
+      <video id="mc-vidPrev" class="prev-vid" controls muted playsinline></video>
+      <div class="fname" id="mc-vidFname"></div>
+    </div>
+
+    <div class="field">
+      <div class="ftop"><span class="flabel">Model</span></div>
+      <div class="opts" id="mc-modelOpts">
+        <div class="opt on" data-v="kling-v2-6-motion-control-std" onclick="pick('mc-modelOpts',this)">
+          <div class="radio"></div>
+          <div class="opt-text">
+            <div class="opt-title">Kling 2.6 Standard</div>
+            <div class="opt-sub">720p · 50 kredit/detik · lebih hemat</div>
+          </div>
+        </div>
+        <div class="opt" data-v="kling-v2-6-motion-control-pro" onclick="pick('mc-modelOpts',this)">
+          <div class="radio"></div>
+          <div class="opt-text">
+            <div class="opt-title">Kling 2.6 Pro</div>
+            <div class="opt-sub">1080p · 75 kredit/detik · kualitas terbaik</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">Prompt</span>
+        <span class="fhint">Opsional (max 2500 karakter)</span>
+      </div>
+      <textarea id="mc-prompt" placeholder="Opsional — deskripsikan gaya scene, latar, atau atmosfer..."></textarea>
+    </div>
+
+    <div class="field">
+      <div class="ftop"><span class="flabel">Character Orientation</span></div>
+      <div class="opts" id="mc-orientOpts">
+        <div class="opt on" data-v="video" onclick="pick('mc-orientOpts',this)">
+          <div class="radio"></div>
+          <div class="opt-text">
+            <div class="opt-title">Video</div>
+            <div class="opt-sub">Orientasi mengikuti video referensi. Cocok untuk gerakan kompleks. Maks output 30 detik.</div>
+          </div>
+        </div>
+        <div class="opt" data-v="image" onclick="pick('mc-orientOpts',this)">
+          <div class="radio"></div>
+          <div class="opt-text">
+            <div class="opt-title">Image</div>
+            <div class="opt-sub">Orientasi mengikuti gambar karakter. Cocok untuk camera movement. Maks output 10 detik.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="ftop">
+        <span class="flabel">CFG Scale</span>
+        <span class="fhint" id="mc-cfgHint">0.50 · 0 = bebas, 1 = ketat</span>
+      </div>
+      <div class="slrow">
+        <span>0</span>
+        <input type="range" min="0" max="1" step="0.05" value="0.5" id="mc-cfg"
+          oninput="document.getElementById('mc-cfgHint').textContent=parseFloat(this.value).toFixed(2)+' · 0 = bebas, 1 = ketat'">
+        <span>1</span>
+      </div>
+    </div>
+
+    <button class="genbtn" id="mc-genBtn" onclick="generateMC()" disabled>🕺 Generate Motion Control</button>
+
+    <div class="sbar" id="mc-sbar"><div class="spin"></div><span id="mc-sbarTxt"></span></div>
+    <div class="prog" id="mc-prog"><div class="progbar" id="mc-progbar" style="width:0%"></div></div>
+    <div class="ebox" id="mc-ebox"></div>
+    <div class="rbox" id="mc-rbox">
+      <div class="rbox-title">✓ Video berhasil dibuat</div>
+      <video id="mc-rVid" controls playsinline></video>
+      <div class="rlinks">
+        <a id="mc-dlBtn" href="#" download>⬇ Download</a>
+        <a id="mc-openBtn" href="#" target="_blank">↗ Buka di tab baru</a>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end .page -->
+
+<script>
+// ─────────────────────────────
+// STATE
+// ─────────────────────────────
+const S = {
+  i2v: { model: 'kling-v2-6-pro', dur: '5', ratio: 'widescreen_16_9', imgFile: null, timer: null },
+  mc:  { model: 'kling-v2-6-motion-control-std', orient: 'video', imgFile: null, vidFile: null, timer: null },
+};
+
+// ─────────────────────────────
+// UI HELPERS
+// ─────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('on', ['i2v','mc'][i]===id));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  document.getElementById('pane-'+id).classList.add('on');
+}
+
+function toggleEye() {
+  const i = document.getElementById('apiKey');
+  i.type = i.type === 'password' ? 'text' : 'password';
+}
+
+function pick(groupId, el) {
+  document.querySelectorAll('#'+groupId+' .opt').forEach(o => o.classList.remove('on'));
+  el.classList.add('on');
+  const v = el.dataset.v;
+  if (groupId === 'i2v-modelOpts') S.i2v.model = v;
+  else if (groupId === 'i2v-durOpts') S.i2v.dur = v;
+  else if (groupId === 'i2v-ratioOpts') S.i2v.ratio = v;
+  else if (groupId === 'mc-modelOpts') S.mc.model = v;
+  else if (groupId === 'mc-orientOpts') S.mc.orient = v;
+}
+
+function checkI2V() {
+  const key = document.getElementById('apiKey').value.trim();
+  const prompt = document.getElementById('i2v-prompt').value.trim();
+  document.getElementById('i2v-genBtn').disabled = !(key && prompt);
+}
+
+function checkMC() {
+  const key = document.getElementById('apiKey').value.trim();
+  document.getElementById('mc-genBtn').disabled = !(key && S.mc.imgFile && S.mc.vidFile);
+}
+
+document.getElementById('apiKey').addEventListener('input', () => { checkI2V(); checkMC(); });
+document.getElementById('i2v-prompt').addEventListener('input', checkI2V);
+
+// ─────────────────────────────
+// DROP ZONES
+// ─────────────────────────────
+function setupZone(zoneId, accept, onFile) {
+  const z = document.getElementById(zoneId);
+  z.addEventListener('click', () => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = accept;
+    inp.onchange = () => { if (inp.files[0]) onFile(inp.files[0]); };
+    inp.click();
+  });
+  z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+  z.addEventListener('dragleave', () => z.classList.remove('over'));
+  z.addEventListener('drop', e => {
+    e.preventDefault(); z.classList.remove('over');
+    if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+  });
+}
+
+function showImgPreview(file, prevId, mainId, fnameId) {
+  const p = document.getElementById(prevId);
+  p.src = URL.createObjectURL(file); p.style.display = 'block';
+  document.getElementById(mainId).textContent = '✓ ' + file.name;
+  const fn = document.getElementById(fnameId);
+  fn.textContent = (file.size/1024/1024).toFixed(2) + ' MB'; fn.style.display = 'block';
+}
+
+function showVidPreview(file, prevId, mainId, fnameId) {
+  const p = document.getElementById(prevId);
+  p.src = URL.createObjectURL(file); p.style.display = 'block';
+  document.getElementById(mainId).textContent = '✓ ' + file.name;
+  const fn = document.getElementById(fnameId);
+  fn.textContent = (file.size/1024/1024).toFixed(2) + ' MB'; fn.style.display = 'block';
+}
+
+setupZone('i2v-imgZone', 'image/jpeg,image/png,image/webp', f => {
+  S.i2v.imgFile = f;
+  showImgPreview(f, 'i2v-imgPrev', 'i2v-imgMain', 'i2v-imgFname');
+  checkI2V();
+});
+
+setupZone('mc-imgZone', 'image/jpeg,image/png,image/webp', f => {
+  S.mc.imgFile = f;
+  showImgPreview(f, 'mc-imgPrev', 'mc-imgMain', 'mc-imgFname');
+  checkMC();
+});
+
+setupZone('mc-vidZone', 'video/mp4,video/quicktime,video/webm', f => {
+  S.mc.vidFile = f;
+  showVidPreview(f, 'mc-vidPrev', 'mc-vidMain', 'mc-vidFname');
+  checkMC();
+});
+
+// ─────────────────────────────
+// STATUS / ERROR / PROGRESS
+// ─────────────────────────────
+function setStat(prefix, msg) {
+  document.getElementById(prefix+'-sbar').classList.add('show');
+  document.getElementById(prefix+'-sbarTxt').textContent = msg;
+}
+function hideStat(prefix) { document.getElementById(prefix+'-sbar').classList.remove('show'); }
+function showErr(prefix, msg) {
+  const b = document.getElementById(prefix+'-ebox');
+  b.innerHTML = '⚠ ' + msg; b.style.display = 'block';
+}
+function hideErr(prefix) { document.getElementById(prefix+'-ebox').style.display = 'none'; }
+function setProgress(prefix, pct) {
+  document.getElementById(prefix+'-prog').style.display = 'block';
+  document.getElementById(prefix+'-progbar').style.width = pct + '%';
+}
+function hideProgress(prefix) { document.getElementById(prefix+'-prog').style.display = 'none'; }
+function showResult(prefix, url) {
+  document.getElementById(prefix+'-rVid').src = url;
+  document.getElementById(prefix+'-dlBtn').href = url;
+  document.getElementById(prefix+'-openBtn').href = url;
+  document.getElementById(prefix+'-rbox').style.display = 'block';
+}
+
+// ─────────────────────────────
+// UPLOAD FILE → Vercel Blob
+// ─────────────────────────────
+async function uploadFile(file, prefix, label) {
+  setStat(prefix, 'Mengupload ' + label + '...');
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    headers: {
+      'x-filename': file.name.replace(/[^a-zA-Z0-9._-]/g, '_'),
+      'x-filetype': file.type || 'application/octet-stream',
+    },
+    body: file,
+  });
+  const d = await res.json();
+  if (!res.ok) throw new Error('Upload ' + label + ' gagal: ' + (d.error || JSON.stringify(d)));
+  return d.url;
+}
+
+// ─────────────────────────────
+// POLL TASK
+// ─────────────────────────────
+function startPolling(prefix, pollUrl, apiKey, onComplete) {
+  let n = 0;
+  const timer = setInterval(async () => {
+    n++;
+    try {
+      const pr = await fetch('/api/proxy/' + pollUrl, {
+        headers: { 'x-magnific-api-key': apiKey }
+      });
+      const pd = await pr.json();
+      const st = pd.data?.status;
+      const gen = pd.data?.generated;
+
+      if (st === 'COMPLETED' && gen && gen.length) {
+        clearInterval(timer);
+        if (prefix === 'i2v') S.i2v.timer = null;
+        else S.mc.timer = null;
+        onComplete(gen[0]);
+      } else if (st === 'FAILED' || st === 'ERROR') {
+        clearInterval(timer);
+        if (prefix === 'i2v') S.i2v.timer = null;
+        else S.mc.timer = null;
+        throw new Error('Generate gagal. Status: ' + st);
+      } else {
+        setStat(prefix, 'Status: ' + (st || 'PROCESSING') + ' — cek ke-' + n + '...');
+      }
+    } catch (e) {
+      clearInterval(timer);
+      if (prefix === 'i2v') S.i2v.timer = null;
+      else S.mc.timer = null;
+      hideStat(prefix); hideProgress(prefix);
+      showErr(prefix, e.message);
+      resetBtn(prefix);
+    }
+  }, 5000);
+  return timer;
+}
+
+function resetBtn(prefix) {
+  const btn = document.getElementById(prefix + '-genBtn');
+  btn.textContent = prefix === 'i2v' ? '🎬 Generate Video' : '🕺 Generate Motion Control';
+  if (prefix === 'i2v') checkI2V(); else checkMC();
+}
+
+// ─────────────────────────────
+// IMAGE TO VIDEO
+// Endpoint: POST /v1/ai/image-to-video/kling-v2-6-pro
+// Poll:     GET  /v1/ai/image-to-video/kling-v2-6/{task-id}
+// ─────────────────────────────
+async function generateI2V() {
+  const prefix = 'i2v';
+  hideErr(prefix);
+  document.getElementById(prefix+'-rbox').style.display = 'none';
+  hideProgress(prefix);
+  if (S.i2v.timer) { clearInterval(S.i2v.timer); S.i2v.timer = null; }
+
+  const key = document.getElementById('apiKey').value.trim();
+  const prompt = document.getElementById('i2v-prompt').value.trim();
+  const negPrompt = document.getElementById('i2v-negPrompt').value.trim();
+  const cfg = parseFloat(document.getElementById('i2v-cfg').value);
+  const audio = document.getElementById('i2v-audio').checked;
+
+  const btn = document.getElementById(prefix+'-genBtn');
+  btn.disabled = true; btn.textContent = 'Memproses...';
+
+  try {
+    let imageUrl = null;
+
+    // Upload image if provided
+    if (S.i2v.imgFile) {
+      setProgress(prefix, 15);
+      imageUrl = await uploadFile(S.i2v.imgFile, prefix, 'gambar');
+    }
+
+    setProgress(prefix, 40);
+    setStat(prefix, 'Mengirim request ke Magnific API...');
+
+    // Build body — Option 2 (image-to-video) if image provided, else Option 1 (text-to-video)
+    const body = {
+      prompt,
+      duration: S.i2v.dur,
+      aspect_ratio: S.i2v.ratio,
+      cfg_scale: cfg,
+      generate_audio: audio,
+    };
+    if (negPrompt) body.negative_prompt = negPrompt;
+    if (imageUrl) body.image_url = imageUrl;
+
+    // POST generate
+    const res = await fetch('/api/proxy/image-to-video/' + S.i2v.model, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-magnific-api-key': key,
+      },
+      body: JSON.stringify(body),
+    });
+
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.message || d.error || d.raw || JSON.stringify(d));
+
+    const taskId = d.data?.task_id || d.task_id;
+    if (!taskId) throw new Error('Tidak ada task_id di response: ' + JSON.stringify(d));
+
+    setProgress(prefix, 60);
+    setStat(prefix, 'Menunggu hasil... Task ID: ' + taskId);
+
+    // Poll: GET /v1/ai/image-to-video/kling-v2-6/{task-id}
+    S.i2v.timer = startPolling(prefix, 'image-to-video/kling-v2-6/' + taskId, key, (url) => {
+      hideStat(prefix); setProgress(prefix, 100);
+      setTimeout(() => hideProgress(prefix), 800);
+      showResult(prefix, url);
+      resetBtn(prefix);
+    });
+
+  } catch (e) {
+    hideStat(prefix); hideProgress(prefix);
+    showErr(prefix, e.message);
+    resetBtn(prefix);
+  }
+}
+
+// ─────────────────────────────
+// MOTION CONTROL
+// Endpoint: POST /v1/ai/video/kling-v2-6-motion-control-{std|pro}
+// Poll:     GET  /v1/ai/video/kling-v2-6-motion-control/{task-id}
+// ─────────────────────────────
+async function generateMC() {
+  const prefix = 'mc';
+  hideErr(prefix);
+  document.getElementById(prefix+'-rbox').style.display = 'none';
+  hideProgress(prefix);
+  if (S.mc.timer) { clearInterval(S.mc.timer); S.mc.timer = null; }
+
+  const key = document.getElementById('apiKey').value.trim();
+  const prompt = document.getElementById('mc-prompt').value.trim();
+  const cfg = parseFloat(document.getElementById('mc-cfg').value);
+
+  const btn = document.getElementById(prefix+'-genBtn');
+  btn.disabled = true; btn.textContent = 'Memproses...';
+
+  try {
+    // Upload image
+    setProgress(prefix, 10);
+    const imageUrl = await uploadFile(S.mc.imgFile, prefix, 'gambar');
+
+    // Upload video
+    setProgress(prefix, 35);
+    const videoUrl = await uploadFile(S.mc.vidFile, prefix, 'video gerakan');
+
+    setProgress(prefix, 60);
+    setStat(prefix, 'Mengirim request ke Magnific API...');
+
+    const body = {
+      image_url: imageUrl,
+      video_url: videoUrl,
+      character_orientation: S.mc.orient,
+      cfg_scale: cfg,
+    };
+    if (prompt) body.prompt = prompt;
+
+    // POST generate: /v1/ai/video/kling-v2-6-motion-control-std  OR  -pro
+    const res = await fetch('/api/proxy/video/' + S.mc.model, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-magnific-api-key': key,
+      },
+      body: JSON.stringify(body),
+    });
+
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.message || d.error || d.raw || JSON.stringify(d));
+
+    const taskId = d.data?.task_id || d.task_id;
+    if (!taskId) throw new Error('Tidak ada task_id: ' + JSON.stringify(d));
+
+    setProgress(prefix, 75);
+    setStat(prefix, 'Menunggu hasil (30–120 detik)... Task ID: ' + taskId);
+
+    // Poll: GET /v1/ai/video/kling-v2-6-motion-control/{task-id}
+    S.mc.timer = startPolling(prefix, 'video/kling-v2-6-motion-control/' + taskId, key, (url) => {
+      hideStat(prefix); setProgress(prefix, 100);
+      setTimeout(() => hideProgress(prefix), 800);
+      showResult(prefix, url);
+      resetBtn(prefix);
+    });
+
+  } catch (e) {
+    hideStat(prefix); hideProgress(prefix);
+    showErr(prefix, e.message);
+    resetBtn(prefix);
+  }
+}
+</script>
+</body>
+</html>
